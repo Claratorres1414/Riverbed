@@ -1,8 +1,6 @@
 package com.project.riverbed.domain.round.controllers;
 
-import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
-import com.project.riverbed.domain.round.dtos.RoundStartResponse;
-import com.project.riverbed.domain.round.dtos.TableCardsResponse;
+import com.project.riverbed.domain.round.dtos.*;
 import com.project.riverbed.domain.round.facade.RoundFacade;
 import com.project.riverbed.shared.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
@@ -65,10 +63,21 @@ public class RoundController {
     }
 
     @PostMapping("/{roundId}/end")
-    public ResponseEntity<ApiResponse<Void>> endRound(
+    public ResponseEntity<ApiResponse<WinnerResponse>> endRound(
             @PathVariable UUID roundId
     ) {
-        roundFacade.endRound(roundId);
+        WinnerResponse response = roundFacade.endRound(roundId);
+
+        return ResponseEntity.ok(
+                ApiResponse.success(response, "Rodada encerrada com sucesso!")
+        );
+    }
+
+    @PostMapping("/{roundId}/truncate")
+    public ResponseEntity<ApiResponse<Void>> truncateRound(
+            @PathVariable UUID roundId
+    ) {
+        roundFacade.truncate(roundId);
 
         return ResponseEntity.ok(
                 ApiResponse.success(null, "Rodada encerrada com sucesso!")

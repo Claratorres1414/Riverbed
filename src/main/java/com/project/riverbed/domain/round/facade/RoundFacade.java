@@ -1,12 +1,15 @@
 package com.project.riverbed.domain.round.facade;
 
+import com.project.riverbed.domain.game.GamePlayer;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.dtos.TableCardsResponse;
+import com.project.riverbed.domain.round.dtos.WinnerResponse;
 import com.project.riverbed.domain.round.services.RoundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
 
+import java.util.List;
 import java.util.UUID;
 
 @Component
@@ -30,7 +33,11 @@ public class RoundFacade {
         return roundService.getAllTableCards(roundId);
     }
 
-    public void endRound(UUID roundId) {
-        roundService.endRound(roundId);
+    public WinnerResponse endRound(UUID roundId) {
+        return roundService.endRound(roundId);
+    }
+
+    public void truncate(UUID roundId) {
+        roundService.truncate(roundId);
     }
 }
