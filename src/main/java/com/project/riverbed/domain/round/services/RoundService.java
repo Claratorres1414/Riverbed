@@ -180,6 +180,8 @@ public class RoundService {
                 .toList();
 
         round.setStatus(RoundStatus.ENCERRADA);
+        round.setWinners(winners);
+        roundRepository.save(round);
 
         return WinnerResponse.builder()
                 .winners(winnerDTOs)
