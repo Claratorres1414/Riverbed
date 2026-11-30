@@ -1,6 +1,7 @@
 package com.project.riverbed.domain.round.entitys;
 
 import com.project.riverbed.domain.game.Game;
+import com.project.riverbed.domain.game.GamePlayer;
 import com.project.riverbed.domain.round.enums.RoundStatus;
 import jakarta.persistence.*;
 import lombok.*;
@@ -8,6 +9,8 @@ import org.hibernate.annotations.CreationTimestamp;
 import org.hibernate.annotations.UpdateTimestamp;
 
 import java.time.OffsetDateTime;
+import java.util.ArrayList;
+import java.util.List;
 import java.util.UUID;
 
 @Entity
@@ -42,4 +45,16 @@ public class Round {
     @UpdateTimestamp
     @Column(name = "updated_at", nullable = false)
     private OffsetDateTime updatedAt;
+
+    @ManyToMany
+    @JoinTable(
+            name = "round_winners",
+            joinColumns = @JoinColumn(name = "round_id"),
+            inverseJoinColumns = {
+                    @JoinColumn(name = "game_id"),
+                    @JoinColumn(name = "player_id")
+            }
+    )
+    @Builder.Default
+    private List<GamePlayer> winners = new ArrayList<>();
 }
