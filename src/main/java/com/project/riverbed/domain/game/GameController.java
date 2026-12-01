@@ -9,23 +9,40 @@ import org.springframework.web.bind.annotation.*;
 import java.util.List;
 import java.util.UUID;
 
+/**
+ * Depende exclusivamente de GameFacade: nenhum acesso direto a serviços ou repositórios.
+ */
 @RestController
 @RequestMapping("/poker")
 @RequiredArgsConstructor
 public class GameController {
 
-    private final GameService gameService;
+    private final GameFacade gameFacade;
 
     @PostMapping("/create-game")
     public ResponseEntity<ApiResponse<JoinGameResponse>> createGame(@RequestBody CreateGameRequest createGameRequest) {
         return ResponseEntity.ok(
-                ApiResponse.success(gameService.createGame(createGameRequest), "Mesa criada com sucesso")
+                ApiResponse.success(gameFacade.createGame(createGameRequest), "Mesa criada com sucesso")
         );
     }
 
     @GetMapping("/open-games")
     public List<AvailableGameResponse> findAvailableGames() {
-        return gameService.findAvailableGames();
+        return gameFacade.findAvailableGames();
+    }
+
+    @GetMapping("/{gameId}")
+    public ResponseEntity<ApiResponse<GameDetailResponse>> getGameDetails(@PathVariable UUID gameId) {
+        return ResponseEntity.ok(
+                ApiResponse.success(gameFacade.getGameDetails(gameId), "Partida consultada com sucesso!")
+        );
+    }
+
+    @GetMapping("/{gameId}/players")
+    public ResponseEntity<ApiResponse<List<UUID>>> findPlayerIds(@PathVariable UUID gameId) {
+        return ResponseEntity.ok(
+                ApiResponse.success(gameFacade.findPlayerIds(gameId), "Jogadores consultados com sucesso!")
+        );
     }
 
     @PostMapping("/{gameId}/join")
@@ -33,7 +50,7 @@ public class GameController {
             @PathVariable UUID gameId,
             @RequestBody JoinGameRequest request
     ) {
-        JoinGameResponse response = gameService.joinGame(gameId, request.playerId());
+        JoinGameResponse response = gameFacade.joinGame(gameId, request.playerId());
 
         return ResponseEntity.ok(
                 ApiResponse.success(response, "Jogador adicionado à partida com sucesso!")
@@ -45,10 +62,7 @@ public class GameController {
             @PathVariable UUID gameId,
             @RequestBody StartGameRequest request
     ) {
-        StartGameResponse response = gameService.startGame(
-                gameId,
-                request
-        );
+        StartGameResponse response = gameFacade.startGame(gameId, request);
 
         return ResponseEntity.ok(
                 ApiResponse.success(response, "Partida iniciada com sucesso!")
