@@ -18,7 +18,7 @@ public final class DistributePotCommand implements PotCommand {
     private Map<UUID, Long> payouts = Map.of();
     private boolean distributed = false;
 
-    public DistributePotCommand(Pot pot, TableWallets wallets, List<UUID> winners) {
+    public DistributePotCommand(Pot pot, TableWallets wallets, Collection<? extends UUID> winners) {
         this.pot = Objects.requireNonNull(pot);
         this.wallets = Objects.requireNonNull(wallets);
         if (winners == null || winners.isEmpty()) {
