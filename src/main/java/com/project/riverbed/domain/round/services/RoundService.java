@@ -168,6 +168,7 @@ public class RoundService {
         }
 
         List<GamePlayer> winners = roundWinnerDeterminationService.findWinners(
+                round,
                 getPlayerHands(round),
                 getCommunityCards(round.getId())
         );
