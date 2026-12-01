@@ -8,6 +8,7 @@ import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.game.GameStatus;
 import com.project.riverbed.domain.game.exceptions.GameNotFoundException;
 import com.project.riverbed.domain.game.exceptions.InsufficientPlayersException;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.entitys.Round;
@@ -18,10 +19,8 @@ import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.core.userdetails.UsernameNotFoundException;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
@@ -38,7 +37,7 @@ public class RoundService {
     private final GamePlayerRepository gamePlayerRepository;
     private final CardDistributionService cardDistributionService;
     private final RoundPlayerCardRepository roundPlayerCardRepository;
-    private final UserRepository userRepository;
+    private final PlayerFacade playerFacade;
 
     @Transactional
     public RoundStartResponse startRound(UUID gameId) {
@@ -123,8 +122,7 @@ public class RoundService {
             UUID playerId = entry.getKey();
             List<Card> cards = entry.getValue();
 
-            User player = userRepository.findById(playerId)
-                    .orElseThrow(() -> new UsernameNotFoundException("Usuário não encontrado"));
+            User player = playerFacade.findPlayerEntityById(playerId);
 
             for (int i = 0; i < cards.size(); i++) {
                 RoundPlayerCard roundPlayerCard = RoundPlayerCard.builder()

@@ -2,7 +2,7 @@ package com.project.riverbed.domain.player.controller;
 
 import com.project.riverbed.domain.player.dto.PlayerRegistrationRequest;
 import com.project.riverbed.domain.player.dto.PlayerRegistrationResponse;
-import com.project.riverbed.domain.player.service.PlayerRegistrationService;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -20,7 +20,7 @@ import org.springframework.web.bind.annotation.RestController;
 @RequiredArgsConstructor
 public class PlayerRegistrationController {
 
-    private final PlayerRegistrationService playerRegistrationService;
+    private final PlayerFacade playerFacade;
 
     /**
      * Realiza o cadastro de uma nova conta de jogador (RF01, RF06).
@@ -30,7 +30,7 @@ public class PlayerRegistrationController {
     public ResponseEntity<PlayerRegistrationResponse> registerPlayer(
             @Valid @RequestBody PlayerRegistrationRequest request
     ) {
-        PlayerRegistrationResponse response = playerRegistrationService.register(request);
+        PlayerRegistrationResponse response = playerFacade.register(request);
         return ResponseEntity.status(HttpStatus.CREATED).body(response);
     }
 }
