@@ -30,6 +30,9 @@ public class GamePlayer {
     @JoinColumn(name = "player_id", nullable = false)
     private User player;
 
+    @Column(name = "seat_number", nullable = false)
+    private Integer seatNumber;
+
     @CreationTimestamp
     @Column(name = "joined_at", nullable = false, updatable = false)
     private OffsetDateTime joinedAt;

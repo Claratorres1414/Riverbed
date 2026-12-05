@@ -15,7 +15,6 @@ import java.util.concurrent.ConcurrentHashMap;
 public class CardDistributionService {
 
     private static final int CARDS_PER_PLAYER = 2;
-    private static final int CARDS_PER_TABLE = 5;
 
     private final CardRepository cardRepository;
 
@@ -42,7 +41,7 @@ public class CardDistributionService {
         return Map.copyOf(distribution);
     }
 
-    public List<Card> tempDistributeAllCommunityCards(UUID roundId) {
+    public List<Card> dealCommunityCards(UUID roundId, int quantity) {
         Deck deck = decks.get(roundId);
 
         if (deck == null) {
@@ -51,7 +50,7 @@ public class CardDistributionService {
             );
         }
 
-        return new ArrayList<>(deck.draw(CARDS_PER_TABLE));
+        return new ArrayList<>(deck.draw(quantity));
     }
 
     public void removeDeck(UUID roundId) {

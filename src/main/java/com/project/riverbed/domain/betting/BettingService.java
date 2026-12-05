@@ -36,6 +36,21 @@ public class BettingService {
         return manager.getCurrentStageResult();
     }
 
+
+    public BettingStageResult startRoundBetting(
+            UUID roundId,
+            List<UUID> playerOrder,
+            Map<BettingStage, UUID> startingPlayerByStage,
+            TableWallets wallets,
+            Pot pot
+    ) {
+        RoundBettingManager manager = new RoundBettingManager(
+                roundId, playerOrder, startingPlayerByStage, wallets, pot
+        );
+        managersByRound.put(roundId, manager);
+        return manager.getCurrentStageResult();
+    }
+
     public BettingActionRecord executeAction(
             UUID roundId,
             UUID playerId,
