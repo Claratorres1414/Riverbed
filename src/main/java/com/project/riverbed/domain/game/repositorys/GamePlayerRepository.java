@@ -18,5 +18,7 @@ public interface GamePlayerRepository extends JpaRepository<GamePlayer, GamePlay
         """)
     List<UUID> findPlayerIdsByGameId(@Param("gameId") UUID gameId);
 
+    List<GamePlayer> findByGameId(UUID gameId);
+
     boolean existsByGameIdAndPlayerId(UUID id, UUID playerId);
 }

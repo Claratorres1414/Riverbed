@@ -61,8 +61,26 @@ public class GameService {
     }
 
     @Transactional
+    public GameDetailResponse getGameDetails(UUID gameId) {
+        Game game = findGame(gameId);
+
+        return new GameDetailResponse(
+                game.getId(),
+                game.getStatus(),
+                game.getMaxPlayers(),
+                game.getCreator().getId()
+        );
+    }
+
+    @Transactional
+    public List<UUID> findPlayerIds(UUID gameId) {
+        findGame(gameId);
+        return gamePlayerRepository.findPlayerIdsByGameId(gameId);
+    }
+
+    @Transactional
     public JoinGameResponse joinGame(UUID gameId, UUID playerId) {
-        
+
         Game game = findGame(gameId);
         User player = playerFacade.findPlayerEntityById(playerId);
 

@@ -11,6 +11,10 @@ import com.project.riverbed.domain.game.exceptions.InsufficientPlayersException;
 import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
+import com.project.riverbed.domain.mediator.RoundMediator;
+import com.project.riverbed.domain.pot.Pot;
+import com.project.riverbed.domain.pot.PotRepository;
+import com.project.riverbed.domain.round.dtos.*;
 import com.project.riverbed.domain.round.entitys.Round;
 import com.project.riverbed.domain.round.entitys.RoundPlayerCard;
 import com.project.riverbed.domain.round.enums.RoundStatus;
@@ -19,14 +23,14 @@ import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.user.User;
+import com.project.riverbed.domain.user.UserRepository;
+import com.project.riverbed.domain.wallet.TableWalletsManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.UUID;
+import java.util.*;
+import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -38,6 +42,13 @@ public class RoundService {
     private final CardDistributionService cardDistributionService;
     private final RoundPlayerCardRepository roundPlayerCardRepository;
     private final PlayerFacade playerFacade;
+    private final UserRepository userRepository;
+    private final PotRepository potRepository;
+    private final TableWalletsManager tableWalletsManager;
+    private final RoundMediator roundMediator;
+
+    private final Map<UUID, List<Card>> tempTableCards = new ConcurrentHashMap<>();
+    private final RoundWinnerDeterminationService roundWinnerDeterminationService;
 
     @Transactional
     public RoundStartResponse startRound(UUID gameId) {
@@ -72,6 +83,11 @@ public class RoundService {
 
         round = roundRepository.save(round);
 
+        Pot pot = new Pot(round.getId());
+
+        potRepository.save(pot);
+        tableWalletsManager.initialize(gameId, playerIds);
+
         Map<UUID, List<Card>> distribution =
                 cardDistributionService.distribute(playerIds);
 
@@ -85,6 +101,33 @@ public class RoundService {
                 round.getStatus(),
                 distribution
         );
+    }
+
+    public TableCardsResponse tempDistributeTableCards(UUID roundId) {
+        roundRepository.findById(roundId)
+                .orElseThrow(() -> new RoundNotFoundException(roundId));
+
+        List<Card> cards = cardDistributionService
+                .tempDistributeAllCommunityCards();
+
+        tempTableCards.put(roundId, cards);
+
+        return TableCardsResponse.from(cards);
+    }
+
+    public TableCardsResponse getAllTableCards(UUID roundId) {
+        roundRepository.findById(roundId)
+                .orElseThrow(() -> new RoundNotFoundException(roundId));
+
+        List<Card> cards = tempTableCards.get(roundId);
+
+        if (cards == null) {
+            throw new IllegalStateException(
+                    "As cartas comunitárias ainda não foram distribuídas para esta rodada."
+            );
+        }
+
+        return TableCardsResponse.from(cards);
     }
 
     @Transactional
@@ -113,6 +156,19 @@ public class RoundService {
                         .toList();
 
         return new PrivateCardsResponse(cards);
+    }
+
+    @Transactional
+    public void truncate(UUID roundId) {
+        Round round = roundRepository.findById(roundId)
+                .orElseThrow(() -> new RoundNotFoundException(roundId));
+        round.setStatus(RoundStatus.ENCERRADA);
+        roundRepository.save(round);
+    }
+
+    @Transactional
+    public WinnerResponse endRound(UUID roundId) {
+        return roundMediator.endRound(roundId, tempTableCards);
     }
 
     private void persist(Map<UUID, List<Card>> distribution, Round round) {
