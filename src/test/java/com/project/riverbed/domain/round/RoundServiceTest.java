@@ -7,20 +7,27 @@ import com.project.riverbed.domain.card.facade.CardDeckFacade;
 import com.project.riverbed.domain.game.Game;
 import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
 import com.project.riverbed.domain.game.repositorys.GameRepository;
+import com.project.riverbed.domain.mediator.RoundMediator;
 import com.project.riverbed.domain.game.GameStatus;
 import com.project.riverbed.domain.game.exceptions.GameNotFoundException;
 import com.project.riverbed.domain.game.exceptions.InsufficientPlayersException;
 import com.project.riverbed.domain.player.facade.PlayerFacade;
+import com.project.riverbed.domain.betting.BettingService;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
+import com.project.riverbed.domain.betting.BettingStage;
+import com.project.riverbed.domain.betting.BettingStageResult;
+import com.project.riverbed.domain.betting.BettingStageStatus;
 import com.project.riverbed.domain.round.entitys.Round;
 import com.project.riverbed.domain.round.entitys.RoundPlayerCard;
 import com.project.riverbed.domain.round.enums.RoundStatus;
 import com.project.riverbed.domain.round.exceptions.PlayerNotInRoundException;
 import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleService;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.round.services.RoundService;
+import com.project.riverbed.domain.game.GamePlayer;
 import com.project.riverbed.domain.user.User;
 import com.project.riverbed.domain.pot.PotRepository;
 import com.project.riverbed.domain.wallet.TableWalletsManager;
@@ -51,6 +58,15 @@ class RoundServiceTest {
 
     @Mock
     private RoundRepository roundRepository;
+
+    @Mock
+        private RoundLifecycleService roundLifecycleService;
+
+        @Mock
+        private BettingService bettingService;
+
+        @Mock
+        private RoundMediator roundMediator;
 
     @Mock
     private GameRepository gameRepository;
@@ -155,9 +171,17 @@ class RoundServiceTest {
                 gameId, RoundStatus.EM_ANDAMENTO
         )).thenReturn(false);
 
-        when(gamePlayerRepository.findPlayerIdsByGameId(gameId))
-                .thenReturn(List.of(UUID.randomUUID()));
+        User onlyPlayer = User.builder()
+                .id(UUID.randomUUID())
+                .build();
 
+        GamePlayer gamePlayer = GamePlayer.builder()
+                .player(onlyPlayer)
+                .seatNumber(0)
+                .build();
+
+        when(gamePlayerRepository.findByGameIdOrderBySeatNumberAsc(gameId))
+                .thenReturn(List.of(gamePlayer));
         assertThrows(
                 InsufficientPlayersException.class,
                 () -> roundService.startRound(gameId)
@@ -193,8 +217,18 @@ class RoundServiceTest {
                 gameId, RoundStatus.EM_ANDAMENTO
         )).thenReturn(false);
 
-        when(gamePlayerRepository.findPlayerIdsByGameId(gameId))
-                .thenReturn(playerIds);
+        GamePlayer gamePlayer1 = GamePlayer.builder()
+                .player(User.builder().id(player1).build())
+                .seatNumber(0)
+                .build();
+
+        GamePlayer gamePlayer2 = GamePlayer.builder()
+                .player(User.builder().id(player2).build())
+                .seatNumber(1)
+                .build();
+
+        when(gamePlayerRepository.findByGameIdOrderBySeatNumberAsc(gameId))
+                .thenReturn(List.of(gamePlayer1, gamePlayer2));
 
         when(cardDeckFacade.distributeCards(roundId, playerIds))
                 .thenReturn(distribution);
@@ -223,7 +257,23 @@ class RoundServiceTest {
 
         when(playerFacade.findPlayerEntityById(player2))
                 .thenReturn(user2);
-
+                
+        when(bettingService.getCurrentStageResult(roundId))
+                .thenReturn(new BettingStageResult(
+                        roundId,
+                        BettingStage.PRE_FLOP,
+                        BettingStageStatus.EM_ANDAMENTO,
+                        0L,
+                        0L,
+                        playerIds,
+                        playerIds,
+                        List.of(),
+                        List.of(),
+                        false,
+                        true,
+                        Map.of(),
+                        List.of()
+                ));
         RoundStartResponse response = roundService.startRound(gameId);
 
         assertNotNull(response);

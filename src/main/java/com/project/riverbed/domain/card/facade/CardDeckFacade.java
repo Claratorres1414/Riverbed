@@ -33,9 +33,8 @@ public class CardDeckFacade {
         return cardDistributionService.distribute(roundId, playerIds);
     }
 
-    public List<Card> distributeCommunityCards(UUID roundId) {
-        return cardDistributionService
-                .tempDistributeAllCommunityCards(roundId);
+    public List<Card> dealCommunityCards(UUID roundId, int quantity) {
+        return cardDistributionService.dealCommunityCards(roundId, quantity);
     }
 
     public void removeDeck(UUID roundId) {

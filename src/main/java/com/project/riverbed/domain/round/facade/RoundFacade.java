@@ -1,10 +1,12 @@
 package com.project.riverbed.domain.round.facade;
 
-import com.project.riverbed.domain.game.GamePlayer;
+import com.project.riverbed.domain.betting.BettingActionRecord;
+import com.project.riverbed.domain.betting.BettingActionType;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.dtos.TableCardsResponse;
 import com.project.riverbed.domain.round.dtos.WinnerResponse;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleSnapshot;
 import com.project.riverbed.domain.round.services.RoundService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -25,12 +27,18 @@ public class RoundFacade {
         return roundService.getPrivateCards(roundId, playerId);
     }
 
-    public TableCardsResponse tempDistributeTableCards(UUID roundId) {
-        return roundService.tempDistributeTableCards(roundId);
-    }
-
     public TableCardsResponse getAllTableCards(UUID roundId) {
         return roundService.getAllTableCards(roundId);
+    }
+
+    public RoundLifecycleSnapshot getLifecycle(UUID roundId) {
+        return roundService.getLifecycle(roundId);
+    }
+
+    public BettingActionRecord executeBettingAction(
+            UUID roundId, UUID playerId, BettingActionType actionType, long amount
+    ) {
+        return roundService.executeBettingAction(roundId, playerId, actionType, amount);
     }
 
     public WinnerResponse endRound(UUID roundId) {
