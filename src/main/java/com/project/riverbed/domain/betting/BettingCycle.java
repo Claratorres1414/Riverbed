@@ -40,9 +40,8 @@ public final class BettingCycle {
     private final PotCommandInvoker potCommandInvoker;
     private final Map<UUID, PlayerState> playerStates = new LinkedHashMap<>();
     private final List<BettingActionRecord> actions = new ArrayList<>();
+    private final BettingTurnIterator turnIterator;
 
-    private UUID activePlayerId;
-    private UUID cycleStarterPlayerId;
     private boolean returnedToCycleStarter = false;
     private long highestBet = 0L;
     private BettingStageStatus status;
@@ -101,14 +100,15 @@ public final class BettingCycle {
             for (PlayerState state : playerStates.values()) {
                 state.pendingAction = false;
             }
+            this.turnIterator = null;
             this.status = BettingStageStatus.ENCERRADA;
-            this.activePlayerId = null;
-            this.cycleStarterPlayerId = null;
         } else {
-            UUID starter = this.playerOrder.firstEligibleFrom(startingPlayerId, this::isActive)
-                    .orElseThrow(() -> new IllegalStateException("Nenhum jogador ativo elegível encontrado."));
-            this.cycleStarterPlayerId = starter;
-            this.activePlayerId = starter;
+            this.turnIterator = this.playerOrder.turnIterator(
+                    startingPlayerId,
+                    this::isActive,
+                    id -> playerStates.get(id).pendingAction,
+                    this::shouldStopCycle
+            );
             this.status = BettingStageStatus.EM_ANDAMENTO;
         }
     }
@@ -177,6 +177,7 @@ public final class BettingCycle {
         if (!playerOrder.contains(playerId)) {
             throw new InvalidBettingActionException("Jogador não participa desta rodada: " + playerId);
         }
+        UUID activePlayerId = getActivePlayerId();
         if (!playerId.equals(activePlayerId)) {
             throw new NotPlayersTurnException(playerId, activePlayerId);
         }
@@ -290,12 +291,11 @@ public final class BettingCycle {
             }
         }
 
-        // Mantém referência ao iniciador do novo ciclo; se foi All-in, referencia o próximo ativo a responder.
-        if (isActive(raiserId)) {
-            cycleStarterPlayerId = raiserId;
-        } else {
-            cycleStarterPlayerId = playerOrder.nextAfter(raiserId, this::isActive).orElse(null);
-        }
+        // Mantém referência ao iniciador do novo ciclo no iterador; se foi All-in, referencia o próximo ativo a responder.
+        UUID newStarter = isActive(raiserId)
+                ? raiserId
+                : playerOrder.nextAfter(raiserId, this::isActive).orElse(null);
+        turnIterator.setCycleStarter(newStarter);
     }
 
     private void advanceAfterAction(UUID actingPlayerId) {
@@ -305,28 +305,22 @@ public final class BettingCycle {
         }
 
         // Se o iniciador do ciclo atual saiu (Fold) ou ficou sem fichas (All-in) sem aumentar,
-        // transfere a âncora para o próximo jogador ativo para preservar a referência cíclica.
-        if (actingPlayerId.equals(cycleStarterPlayerId) && !isActive(actingPlayerId)) {
-            cycleStarterPlayerId = playerOrder.nextAfter(actingPlayerId, this::isActive).orElse(null);
+        // transfere a âncora no iterador para o próximo jogador ativo para preservar a referência cíclica.
+        if (actingPlayerId.equals(turnIterator.getCycleStarterPlayerId()) && !isActive(actingPlayerId)) {
+            turnIterator.setCycleStarter(playerOrder.nextAfter(actingPlayerId, this::isActive).orElse(null));
         }
 
-        if (!hasAnyPendingActivePlayer() && areAllActiveBetsEqualized()) {
-            Optional<UUID> nextActive = playerOrder.nextAfter(actingPlayerId, this::isActive);
-            boolean wrappedToStarter = nextActive.isPresent() && nextActive.get().equals(cycleStarterPlayerId);
-            closeStage(wrappedToStarter);
-            return;
+        if (turnIterator.hasNext()) {
+            turnIterator.next();
+        } else {
+            closeStage(turnIterator.hasReturnedToCycleStarter());
         }
+    }
 
-        Optional<UUID> nextPending = playerOrder.nextAfter(
-                actingPlayerId,
-                id -> isActive(id) && playerStates.get(id).pendingAction
-        );
-        if (nextPending.isEmpty()) {
-            closeStage(true);
-            return;
-        }
-
-        activePlayerId = nextPending.get();
+    private boolean shouldStopCycle() {
+        return countRemainingPlayers() <= 1
+                || countActivePlayers() == 0
+                || (!hasAnyPendingActivePlayer() && areAllActiveBetsEqualized());
     }
 
     private void closeStage(boolean returnedToStarter) {
@@ -335,7 +329,6 @@ public final class BettingCycle {
         }
         this.returnedToCycleStarter = returnedToStarter;
         this.status = BettingStageStatus.ENCERRADA;
-        this.activePlayerId = null;
     }
 
     private boolean isActive(UUID playerId) {
@@ -382,15 +375,18 @@ public final class BettingCycle {
     }
 
     public UUID getActivePlayerId() {
-        return activePlayerId;
+        if (status == BettingStageStatus.ENCERRADA || turnIterator == null) {
+            return null;
+        }
+        return turnIterator.currentPlayerId();
     }
 
     public Optional<UUID> getActivePlayer() {
-        return Optional.ofNullable(activePlayerId);
+        return Optional.ofNullable(getActivePlayerId());
     }
 
     public UUID getCycleStarterPlayerId() {
-        return cycleStarterPlayerId;
+        return turnIterator == null ? null : turnIterator.getCycleStarterPlayerId();
     }
 
     public boolean hasReturnedToCycleStarter() {

@@ -1,12 +1,14 @@
 package com.project.riverbed.domain.betting;
 
 import java.util.*;
+import java.util.function.BooleanSupplier;
 import java.util.function.Predicate;
 
 /**
- * Mantém a sequência ordenada dos jogadores da rodada e permite percorrê-la ciclicamente (RF03, CA02, CA03).
+ * Aggregate do padrão Iterator: mantém a sequência ordenada dos jogadores da rodada,
+ * permite percorrê-la ciclicamente e fabrica instâncias de {@link BettingTurnIterator} (RF03, CA02, CA03).
  */
-public final class CircularPlayerOrder {
+public final class CircularPlayerOrder implements Iterable<UUID> {
 
     private final List<UUID> order;
     private final Map<UUID, Integer> indexByPlayer;
@@ -28,6 +30,29 @@ public final class CircularPlayerOrder {
 
         this.order = List.copyOf(copy);
         this.indexByPlayer = Map.copyOf(indexMap);
+    }
+
+    @Override
+    public Iterator<UUID> iterator() {
+        return order.iterator();
+    }
+
+    /**
+     * Cria um iterador cíclico de turnos de apostas a partir do jogador inicial informado.
+     */
+    public BettingTurnIterator turnIterator(
+            UUID startingPlayerId,
+            Predicate<UUID> activePredicate,
+            Predicate<UUID> pendingPredicate,
+            BooleanSupplier shouldStopSupplier
+    ) {
+        return new CyclicBettingTurnIterator(
+                this,
+                startingPlayerId,
+                activePredicate,
+                pendingPredicate,
+                shouldStopSupplier
+        );
     }
 
     public boolean contains(UUID playerId) {
