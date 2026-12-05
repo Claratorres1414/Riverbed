@@ -22,6 +22,8 @@ import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.round.services.RoundService;
 import com.project.riverbed.domain.user.User;
+import com.project.riverbed.domain.pot.PotRepository;
+import com.project.riverbed.domain.wallet.TableWalletsManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -55,6 +57,12 @@ class RoundServiceTest {
 
     @Mock
     private GamePlayerRepository gamePlayerRepository;
+
+        @Mock       
+        private PotRepository potRepository;
+
+        @Mock
+        private TableWalletsManager tableWalletsManager;
 
     @Mock
     private CardDeckFacade cardDeckFacade;
