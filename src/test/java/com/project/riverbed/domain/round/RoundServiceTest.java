@@ -3,7 +3,7 @@ package com.project.riverbed.domain.round;
 import com.project.riverbed.domain.card.entitys.Card;
 import com.project.riverbed.domain.card.enums.Rank;
 import com.project.riverbed.domain.card.enums.Suit;
-import com.project.riverbed.domain.deck.services.CardDistributionService;
+import com.project.riverbed.domain.card.facade.CardDeckFacade;
 import com.project.riverbed.domain.game.Game;
 import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
 import com.project.riverbed.domain.game.repositorys.GameRepository;
@@ -22,6 +22,8 @@ import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.round.services.RoundService;
 import com.project.riverbed.domain.user.User;
+import com.project.riverbed.domain.pot.PotRepository;
+import com.project.riverbed.domain.wallet.TableWalletsManager;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -35,6 +37,7 @@ import java.util.UUID;
 
 import static org.junit.jupiter.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.Mockito.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -55,8 +58,14 @@ class RoundServiceTest {
     @Mock
     private GamePlayerRepository gamePlayerRepository;
 
+        @Mock       
+        private PotRepository potRepository;
+
+        @Mock
+        private TableWalletsManager tableWalletsManager;
+
     @Mock
-    private CardDistributionService cardDistributionService;
+    private CardDeckFacade cardDeckFacade;
 
     @InjectMocks
     private RoundService roundService;
@@ -76,7 +85,7 @@ class RoundServiceTest {
         verifyNoInteractions(
                 roundRepository,
                 gamePlayerRepository,
-                cardDistributionService
+                cardDeckFacade
         );
     }
 
@@ -99,7 +108,7 @@ class RoundServiceTest {
 
         verifyNoInteractions(
                 gamePlayerRepository,
-                cardDistributionService
+                cardDeckFacade
         );
     }
 
@@ -126,7 +135,7 @@ class RoundServiceTest {
 
         verifyNoInteractions(
                 gamePlayerRepository,
-                cardDistributionService
+                cardDeckFacade
         );
     }
 
@@ -155,7 +164,7 @@ class RoundServiceTest {
         );
 
         verify(roundRepository, never()).save(any(Round.class));
-        verifyNoInteractions(cardDistributionService);
+        verifyNoInteractions(cardDeckFacade);
     }
 
     @Test
@@ -187,7 +196,7 @@ class RoundServiceTest {
         when(gamePlayerRepository.findPlayerIdsByGameId(gameId))
                 .thenReturn(playerIds);
 
-        when(cardDistributionService.distribute(playerIds))
+        when(cardDeckFacade.distributeCards(roundId, playerIds))
                 .thenReturn(distribution);
 
         when(roundRepository.save(any(Round.class)))
@@ -222,7 +231,7 @@ class RoundServiceTest {
         assertEquals(RoundStatus.EM_ANDAMENTO, response.status());
         assertEquals(distribution, response.distribution());
 
-        verify(cardDistributionService).distribute(playerIds);
+        verify(cardDeckFacade).distributeCards(roundId, playerIds);
 
         verify(roundRepository, times(2)).save(argThat(
                 Round::isCardsDistributed

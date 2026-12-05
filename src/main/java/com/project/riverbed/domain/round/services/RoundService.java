@@ -1,20 +1,22 @@
+
 package com.project.riverbed.domain.round.services;
 
 import com.project.riverbed.domain.card.entitys.Card;
-import com.project.riverbed.domain.deck.services.CardDistributionService;
+import com.project.riverbed.domain.card.facade.CardDeckFacade;
 import com.project.riverbed.domain.game.Game;
-import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
-import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.game.GameStatus;
 import com.project.riverbed.domain.game.exceptions.GameNotFoundException;
 import com.project.riverbed.domain.game.exceptions.InsufficientPlayersException;
-import com.project.riverbed.domain.player.facade.PlayerFacade;
-import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
-import com.project.riverbed.domain.round.dtos.RoundStartResponse;
+import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
+import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.mediator.RoundMediator;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.pot.Pot;
 import com.project.riverbed.domain.pot.PotRepository;
-import com.project.riverbed.domain.round.dtos.*;
+import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
+import com.project.riverbed.domain.round.dtos.RoundStartResponse;
+import com.project.riverbed.domain.round.dtos.TableCardsResponse;
+import com.project.riverbed.domain.round.dtos.WinnerResponse;
 import com.project.riverbed.domain.round.entitys.Round;
 import com.project.riverbed.domain.round.entitys.RoundPlayerCard;
 import com.project.riverbed.domain.round.enums.RoundStatus;
@@ -23,13 +25,15 @@ import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
 import com.project.riverbed.domain.wallet.TableWalletsManager;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
-import java.util.*;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.Map;
+import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 
 @Service
@@ -39,16 +43,14 @@ public class RoundService {
     private final RoundRepository roundRepository;
     private final GameRepository gameRepository;
     private final GamePlayerRepository gamePlayerRepository;
-    private final CardDistributionService cardDistributionService;
+    private final CardDeckFacade cardDeckFacade;
     private final RoundPlayerCardRepository roundPlayerCardRepository;
     private final PlayerFacade playerFacade;
-    private final UserRepository userRepository;
     private final PotRepository potRepository;
     private final TableWalletsManager tableWalletsManager;
     private final RoundMediator roundMediator;
 
     private final Map<UUID, List<Card>> tempTableCards = new ConcurrentHashMap<>();
-    private final RoundWinnerDeterminationService roundWinnerDeterminationService;
 
     @Transactional
     public RoundStartResponse startRound(UUID gameId) {
@@ -89,7 +91,7 @@ public class RoundService {
         tableWalletsManager.initialize(gameId, playerIds);
 
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDeckFacade.distributeCards(round.getId(), playerIds);
 
         persist(distribution, round);
 
@@ -107,8 +109,8 @@ public class RoundService {
         roundRepository.findById(roundId)
                 .orElseThrow(() -> new RoundNotFoundException(roundId));
 
-        List<Card> cards = cardDistributionService
-                .tempDistributeAllCommunityCards();
+        List<Card> cards =
+                cardDeckFacade.distributeCommunityCards(roundId);
 
         tempTableCards.put(roundId, cards);
 
@@ -162,13 +164,22 @@ public class RoundService {
     public void truncate(UUID roundId) {
         Round round = roundRepository.findById(roundId)
                 .orElseThrow(() -> new RoundNotFoundException(roundId));
+
         round.setStatus(RoundStatus.ENCERRADA);
         roundRepository.save(round);
+
+        cardDeckFacade.removeDeck(roundId);
+        tempTableCards.remove(roundId);
     }
 
     @Transactional
     public WinnerResponse endRound(UUID roundId) {
-        return roundMediator.endRound(roundId, tempTableCards);
+        WinnerResponse response = roundMediator.endRound(roundId, tempTableCards);
+
+        cardDeckFacade.removeDeck(roundId);
+        tempTableCards.remove(roundId);
+
+        return response;
     }
 
     private void persist(Map<UUID, List<Card>> distribution, Round round) {
