@@ -19,6 +19,7 @@ import com.project.riverbed.domain.round.enums.RoundStatus;
 import com.project.riverbed.domain.round.exceptions.PlayerNotInRoundException;
 import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleService;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.round.services.RoundService;
 import com.project.riverbed.domain.user.User;
@@ -51,6 +52,9 @@ class RoundServiceTest {
 
     @Mock
     private RoundRepository roundRepository;
+
+    @Mock
+        private RoundLifecycleService roundLifecycleService;
 
     @Mock
     private GameRepository gameRepository;

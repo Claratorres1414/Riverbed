@@ -14,6 +14,7 @@ import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.pot.Pot;
 import com.project.riverbed.domain.pot.PotRepository;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleSnapshot;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.dtos.TableCardsResponse;
 import com.project.riverbed.domain.round.dtos.WinnerResponse;
@@ -23,6 +24,7 @@ import com.project.riverbed.domain.round.enums.RoundStatus;
 import com.project.riverbed.domain.round.exceptions.PlayerNotInRoundException;
 import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
 import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleService;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.user.User;
 import com.project.riverbed.domain.wallet.TableWalletsManager;
@@ -34,7 +36,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 
 @Service
 @RequiredArgsConstructor
@@ -49,8 +50,8 @@ public class RoundService {
     private final PotRepository potRepository;
     private final TableWalletsManager tableWalletsManager;
     private final RoundMediator roundMediator;
+    private final RoundLifecycleService roundLifecycleService;
 
-    private final Map<UUID, List<Card>> tempTableCards = new ConcurrentHashMap<>();
 
     @Transactional
     public RoundStartResponse startRound(UUID gameId) {
@@ -98,6 +99,8 @@ public class RoundService {
         round.setCardsDistributed(true);
         roundRepository.save(round);
 
+        roundLifecycleService.start(round.getId(), playerIds);
+
         return new RoundStartResponse(
                 round.getId(),
                 round.getStatus(),
@@ -105,31 +108,12 @@ public class RoundService {
         );
     }
 
-    public TableCardsResponse tempDistributeTableCards(UUID roundId) {
-        roundRepository.findById(roundId)
-                .orElseThrow(() -> new RoundNotFoundException(roundId));
-
-        List<Card> cards =
-                cardDeckFacade.distributeCommunityCards(roundId);
-
-        tempTableCards.put(roundId, cards);
-
-        return TableCardsResponse.from(cards);
-    }
-
     public TableCardsResponse getAllTableCards(UUID roundId) {
         roundRepository.findById(roundId)
                 .orElseThrow(() -> new RoundNotFoundException(roundId));
 
-        List<Card> cards = tempTableCards.get(roundId);
-
-        if (cards == null) {
-            throw new IllegalStateException(
-                    "As cartas comunitárias ainda não foram distribuídas para esta rodada."
-            );
-        }
-
-        return TableCardsResponse.from(cards);
+        // O ciclo de vida é a única fonte das cartas comunitárias (Flop, Turn e River).
+        return TableCardsResponse.from(roundLifecycleService.getState(roundId).communityCards());
     }
 
     @Transactional
@@ -169,16 +153,28 @@ public class RoundService {
         roundRepository.save(round);
 
         cardDeckFacade.removeDeck(roundId);
-        tempTableCards.remove(roundId);
+        roundLifecycleService.remove(roundId);
     }
+
+        public RoundLifecycleSnapshot getLifecycle(UUID roundId) {
+                return roundLifecycleService.getState(roundId);
+        }
+
+        public RoundLifecycleSnapshot completePlayerAction(UUID roundId, UUID playerId) {
+                return roundLifecycleService.playerActed(roundId, playerId);
+        }
+
+        public RoundLifecycleSnapshot foldPlayer(UUID roundId, UUID playerId) {
+                return roundLifecycleService.playerFolded(roundId, playerId);
+        }
 
     @Transactional
     public WinnerResponse endRound(UUID roundId) {
-        WinnerResponse response = roundMediator.endRound(roundId, tempTableCards);
+        RoundLifecycleSnapshot lifecycle = roundLifecycleService.getState(roundId);
+        WinnerResponse response = roundMediator.endRound(roundId, lifecycle);
 
         cardDeckFacade.removeDeck(roundId);
-        tempTableCards.remove(roundId);
-
+        roundLifecycleService.remove(roundId);
         return response;
     }
 

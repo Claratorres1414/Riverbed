@@ -2,6 +2,7 @@ package com.project.riverbed.domain.round.controllers;
 
 import com.project.riverbed.domain.round.dtos.*;
 import com.project.riverbed.domain.round.facade.RoundFacade;
+import com.project.riverbed.domain.round.lifecycle.RoundLifecycleSnapshot;
 import com.project.riverbed.shared.response.ApiResponse;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
@@ -42,14 +43,33 @@ public class RoundController {
         );
     }
 
-    @PostMapping("/{roundId}/distribute/community-cards")
-    public ResponseEntity<ApiResponse<TableCardsResponse>> tempDistributeAllCommunityCards(
+    @GetMapping("/{roundId}/lifecycle")
+    public ResponseEntity<ApiResponse<RoundLifecycleSnapshot>> getLifecycle(
             @PathVariable UUID roundId
     ) {
-        TableCardsResponse response = roundFacade.tempDistributeTableCards(roundId);
-        return ResponseEntity.ok(
-                ApiResponse.success(response, "Cartas da mesa distribuídas com sucesso!")
-        );
+        return ResponseEntity.ok(ApiResponse.success(
+                roundFacade.getLifecycle(roundId), "Estado da rodada consultado com sucesso!"
+        ));
+    }
+
+    @PostMapping("/{roundId}/players/{playerId}/acted")
+    public ResponseEntity<ApiResponse<RoundLifecycleSnapshot>> completePlayerAction(
+            @PathVariable UUID roundId,
+            @PathVariable UUID playerId
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                roundFacade.completePlayerAction(roundId, playerId), "Ação do jogador registrada com sucesso!"
+        ));
+    }
+
+    @PostMapping("/{roundId}/players/{playerId}/fold")
+    public ResponseEntity<ApiResponse<RoundLifecycleSnapshot>> foldPlayer(
+            @PathVariable UUID roundId,
+            @PathVariable UUID playerId
+    ) {
+        return ResponseEntity.ok(ApiResponse.success(
+                roundFacade.foldPlayer(roundId, playerId), "Fold registrado com sucesso!"
+        ));
     }
 
     @GetMapping("/{roundId}/check/community-cards")
