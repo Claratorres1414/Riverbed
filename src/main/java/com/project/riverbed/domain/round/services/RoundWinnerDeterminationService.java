@@ -9,7 +9,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.ArrayList;
-import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -26,7 +26,7 @@ public class RoundWinnerDeterminationService {
     ) {
         List<GamePlayer> winners = new ArrayList<>();
 
-        Map<GamePlayer, HandEvaluation> evaluations = new HashMap<>();
+        Map<GamePlayer, HandEvaluation> evaluations = new LinkedHashMap<>();
 
         for (Map.Entry<GamePlayer, List<Card>> entry : hands.entrySet()) {
             List<Card> completeHand = new ArrayList<>(entry.getValue());

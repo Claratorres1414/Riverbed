@@ -44,7 +44,7 @@ class CardDistributionServiceTest {
                 UUID.randomUUID()
         );
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDistributionService.distribute(UUID.randomUUID(), playerIds);
         assertThat(distribution).hasSize(3);
         for (UUID playerId : playerIds) {
             assertThat(distribution.get(playerId)).hasSize(2);
@@ -59,7 +59,7 @@ class CardDistributionServiceTest {
                 UUID.randomUUID()
         );
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDistributionService.distribute(UUID.randomUUID(), playerIds);
         List<Card> distributedCards = distribution.values()
                 .stream()
                 .flatMap(List::stream)
@@ -78,20 +78,20 @@ class CardDistributionServiceTest {
                 UUID.randomUUID()
         );
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDistributionService.distribute(UUID.randomUUID(), playerIds);
         assertThat(distribution.keySet()).containsExactlyInAnyOrderElementsOf(playerIds);
     }
     @Test
     void shouldRetrieveCardsFromRepository() {
         List<UUID> playerIds = List.of(UUID.randomUUID());
-        cardDistributionService.distribute(playerIds);
+        cardDistributionService.distribute(UUID.randomUUID(), playerIds);
         verify(cardRepository).findAll();
     }
     @Test
     void shouldReturnImmutableDistributionMap() {
         List<UUID> playerIds = List.of(UUID.randomUUID());
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDistributionService.distribute(UUID.randomUUID(), playerIds);
         assertThatThrownBy(() ->
                 distribution.put(UUID.randomUUID(), List.of())
         ).isInstanceOf(UnsupportedOperationException.class);

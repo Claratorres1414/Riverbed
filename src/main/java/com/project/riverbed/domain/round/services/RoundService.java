@@ -1,7 +1,7 @@
 package com.project.riverbed.domain.round.services;
 
 import com.project.riverbed.domain.card.entitys.Card;
-import com.project.riverbed.domain.deck.services.CardDistributionService;
+import com.project.riverbed.domain.card.facade.CardDeckFacade;
 import com.project.riverbed.domain.game.Game;
 import com.project.riverbed.domain.game.GamePlayer;
 import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
@@ -38,7 +38,7 @@ public class RoundService {
     private final RoundRepository roundRepository;
     private final GameRepository gameRepository;
     private final GamePlayerRepository gamePlayerRepository;
-    private final CardDistributionService cardDistributionService;
+    private final CardDeckFacade cardDeckFacade;
     private final RoundPlayerCardRepository roundPlayerCardRepository;
     private final UserRepository userRepository;
 
@@ -79,7 +79,7 @@ public class RoundService {
         round = roundRepository.save(round);
 
         Map<UUID, List<Card>> distribution =
-                cardDistributionService.distribute(playerIds);
+                cardDeckFacade.distributeCards(round.getId(), playerIds);
 
         persist(distribution, round);
 
@@ -97,8 +97,8 @@ public class RoundService {
         roundRepository.findById(roundId)
                 .orElseThrow(() -> new RoundNotFoundException(roundId));
 
-        List<Card> cards = cardDistributionService
-                .tempDistributeAllCommunityCards();
+        List<Card> cards =
+                cardDeckFacade.distributeCommunityCards(roundId);
 
         tempTableCards.put(roundId, cards);
 
@@ -154,6 +154,8 @@ public class RoundService {
                 .orElseThrow(() -> new RoundNotFoundException(roundId));
         round.setStatus(RoundStatus.ENCERRADA);
         roundRepository.save(round);
+        cardDeckFacade.removeDeck(roundId);
+        tempTableCards.remove(roundId);
     }
 
     @Transactional
@@ -182,6 +184,8 @@ public class RoundService {
         round.setStatus(RoundStatus.ENCERRADA);
         round.setWinners(winners);
         roundRepository.save(round);
+        cardDeckFacade.removeDeck(roundId);
+        tempTableCards.remove(roundId);
 
         return WinnerResponse.builder()
                 .winners(winnerDTOs)
