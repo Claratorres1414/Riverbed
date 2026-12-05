@@ -1,5 +1,8 @@
 package com.project.riverbed.shared.exception;
 
+import com.project.riverbed.domain.betting.exceptions.BettingCycleNotFoundException;
+import com.project.riverbed.domain.betting.exceptions.InvalidBettingActionException;
+import com.project.riverbed.domain.betting.exceptions.NotPlayersTurnException;
 import com.project.riverbed.domain.game.exceptions.GameAlreadyStartedException;
 import com.project.riverbed.domain.game.exceptions.GameFullException;
 import com.project.riverbed.domain.game.exceptions.GameNotFoundException;
@@ -10,6 +13,7 @@ import com.project.riverbed.domain.player.exception.EmailAlreadyExistsException;
 import com.project.riverbed.domain.player.exception.PlayerNotFoundException;
 import com.project.riverbed.domain.round.exceptions.PlayerNotInRoundException;
 import com.project.riverbed.domain.round.exceptions.RoundNotFoundException;
+import com.project.riverbed.domain.wallet.InsufficientFundsException;
 import com.project.riverbed.shared.response.ApiResponse;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
@@ -243,5 +247,38 @@ public class GlobalExceptionHandler {
     ) {
         return ResponseEntity.status(HttpStatus.FORBIDDEN)
                 .body(ApiResponse.error(403, exception.getMessage()));
+    }
+
+    @ExceptionHandler(NotPlayersTurnException.class)
+    public ResponseEntity<ApiResponse<Void>> handleNotPlayersTurn(
+            NotPlayersTurnException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.FORBIDDEN)
+                .body(ApiResponse.error(
+                        HttpStatus.FORBIDDEN.value(),
+                        exception.getMessage()
+                ));
+    }
+
+    @ExceptionHandler({InvalidBettingActionException.class, InsufficientFundsException.class})
+    public ResponseEntity<ApiResponse<Void>> handleInvalidBettingAction(
+            RuntimeException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.BAD_REQUEST)
+                .body(ApiResponse.error(
+                        HttpStatus.BAD_REQUEST.value(),
+                        exception.getMessage()
+                ));
+    }
+
+    @ExceptionHandler(BettingCycleNotFoundException.class)
+    public ResponseEntity<ApiResponse<Void>> handleBettingCycleNotFound(
+            BettingCycleNotFoundException exception
+    ) {
+        return ResponseEntity.status(HttpStatus.NOT_FOUND)
+                .body(ApiResponse.error(
+                        HttpStatus.NOT_FOUND.value(),
+                        exception.getMessage()
+                ));
     }
 }
