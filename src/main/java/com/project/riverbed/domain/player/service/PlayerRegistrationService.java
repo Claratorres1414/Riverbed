@@ -4,7 +4,7 @@ import com.project.riverbed.domain.player.dto.PlayerRegistrationRequest;
 import com.project.riverbed.domain.player.dto.PlayerRegistrationResponse;
 import com.project.riverbed.domain.player.exception.EmailAlreadyExistsException;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
+import com.project.riverbed.domain.user.UserService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -17,7 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 @RequiredArgsConstructor
 public class PlayerRegistrationService {
 
-    private final UserRepository userRepository;
+    private final UserService userService;
     private final PasswordEncoder passwordEncoder;
 
     /**
@@ -29,7 +29,7 @@ public class PlayerRegistrationService {
         String normalizedEmail = request.email().trim().toLowerCase();
 
         // RF04, CA03: Impede o cadastro de mais de um jogador com o mesmo e-mail
-        if (userRepository.existsByEmail(normalizedEmail)) {
+        if (userService.existsByEmail(normalizedEmail)) {
             throw new EmailAlreadyExistsException("E-mail já cadastrado no sistema");
         }
 
@@ -41,7 +41,7 @@ public class PlayerRegistrationService {
                 .password(passwordEncoder.encode(request.password()))
                 .build();
 
-        User savedUser = userRepository.save(user);
+        User savedUser = userService.save(user);
 
         // RF07, CA04: Retorna o identificador (id) do jogador criado
         return new PlayerRegistrationResponse(savedUser.getId());

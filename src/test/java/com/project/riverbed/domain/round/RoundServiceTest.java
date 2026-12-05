@@ -10,6 +10,7 @@ import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.game.GameStatus;
 import com.project.riverbed.domain.game.exceptions.GameNotFoundException;
 import com.project.riverbed.domain.game.exceptions.InsufficientPlayersException;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.entitys.Round;
@@ -21,7 +22,6 @@ import com.project.riverbed.domain.round.repositorys.RoundPlayerCardRepository;
 import com.project.riverbed.domain.round.repositorys.RoundRepository;
 import com.project.riverbed.domain.round.services.RoundService;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.InjectMocks;
@@ -45,7 +45,7 @@ class RoundServiceTest {
     private RoundPlayerCardRepository roundPlayerCardRepository;
 
     @Mock
-    private UserRepository userRepository;
+    private PlayerFacade playerFacade;
 
     @Mock
     private RoundRepository roundRepository;
@@ -210,11 +210,11 @@ class RoundServiceTest {
                 .id(player2)
                 .build();
 
-        when(userRepository.findById(player1))
-                .thenReturn(Optional.of(user1));
+        when(playerFacade.findPlayerEntityById(player1))
+                .thenReturn(user1);
 
-        when(userRepository.findById(player2))
-                .thenReturn(Optional.of(user2));
+        when(playerFacade.findPlayerEntityById(player2))
+                .thenReturn(user2);
 
         RoundStartResponse response = roundService.startRound(gameId);
 
