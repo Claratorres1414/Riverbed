@@ -1,5 +1,6 @@
 package com.project.riverbed.domain.round.controllers;
 
+import com.project.riverbed.domain.betting.BettingActionRecord;
 import com.project.riverbed.domain.round.dtos.*;
 import com.project.riverbed.domain.round.facade.RoundFacade;
 import com.project.riverbed.domain.round.lifecycle.RoundLifecycleSnapshot;
@@ -52,23 +53,16 @@ public class RoundController {
         ));
     }
 
-    @PostMapping("/{roundId}/players/{playerId}/acted")
-    public ResponseEntity<ApiResponse<RoundLifecycleSnapshot>> completePlayerAction(
+    @PostMapping("/{roundId}/players/{playerId}/action")
+    public ResponseEntity<ApiResponse<BettingActionRecord>> executeBettingAction(
             @PathVariable UUID roundId,
-            @PathVariable UUID playerId
+            @PathVariable UUID playerId,
+            @RequestBody BettingActionRequest request
     ) {
         return ResponseEntity.ok(ApiResponse.success(
-                roundFacade.completePlayerAction(roundId, playerId), "Ação do jogador registrada com sucesso!"
-        ));
-    }
-
-    @PostMapping("/{roundId}/players/{playerId}/fold")
-    public ResponseEntity<ApiResponse<RoundLifecycleSnapshot>> foldPlayer(
-            @PathVariable UUID roundId,
-            @PathVariable UUID playerId
-    ) {
-        return ResponseEntity.ok(ApiResponse.success(
-                roundFacade.foldPlayer(roundId, playerId), "Fold registrado com sucesso!"
+                roundFacade.executeBettingAction(
+                        roundId, playerId, request.actionType(), request.amount()
+                ), "Ação de apostas executada com sucesso!"
         ));
     }
 

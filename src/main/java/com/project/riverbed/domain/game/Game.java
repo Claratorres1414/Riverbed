@@ -34,6 +34,9 @@ public class Game {
     @Column(nullable = false)
     private GameStatus status;
 
+    @Column(name = "dealer_seat")
+    private Integer dealerSeat;
+
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private OffsetDateTime createdAt;

@@ -1,5 +1,7 @@
 package com.project.riverbed.domain.round.facade;
 
+import com.project.riverbed.domain.betting.BettingActionRecord;
+import com.project.riverbed.domain.betting.BettingActionType;
 import com.project.riverbed.domain.round.dtos.PrivateCardsResponse;
 import com.project.riverbed.domain.round.dtos.RoundStartResponse;
 import com.project.riverbed.domain.round.dtos.TableCardsResponse;
@@ -33,12 +35,10 @@ public class RoundFacade {
         return roundService.getLifecycle(roundId);
     }
 
-    public RoundLifecycleSnapshot completePlayerAction(UUID roundId, UUID playerId) {
-        return roundService.completePlayerAction(roundId, playerId);
-    }
-
-    public RoundLifecycleSnapshot foldPlayer(UUID roundId, UUID playerId) {
-        return roundService.foldPlayer(roundId, playerId);
+    public BettingActionRecord executeBettingAction(
+            UUID roundId, UUID playerId, BettingActionType actionType, long amount
+    ) {
+        return roundService.executeBettingAction(roundId, playerId, actionType, amount);
     }
 
     public WinnerResponse endRound(UUID roundId) {

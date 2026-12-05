@@ -14,7 +14,7 @@ public final class RoundBettingManager {
 
     private final UUID roundId;
     private final List<UUID> playerOrder;
-    private final UUID startingPlayerId;
+    private final Map<BettingStage, UUID> startingPlayerByStage;
     private final TableWallets wallets;
     private final Pot pot;
     private final Map<BettingStage, BettingStageResult> completedStageResults = new EnumMap<>(BettingStage.class);
@@ -29,9 +29,30 @@ public final class RoundBettingManager {
             TableWallets wallets,
             Pot pot
     ) {
+        this(roundId, playerOrder, Map.of(
+                BettingStage.PRE_FLOP, startingPlayerId,
+                BettingStage.FLOP, startingPlayerId,
+                BettingStage.TURN, startingPlayerId,
+                BettingStage.RIVER, startingPlayerId
+        ), wallets, pot);
+    }
+
+    public RoundBettingManager(
+            UUID roundId,
+            List<UUID> playerOrder,
+            Map<BettingStage, UUID> startingPlayerByStage,
+            TableWallets wallets,
+            Pot pot
+    ) {
         this.roundId = Objects.requireNonNull(roundId, "A rodada é obrigatória.");
         this.playerOrder = List.copyOf(Objects.requireNonNull(playerOrder, "A ordem de jogadores é obrigatória."));
-        this.startingPlayerId = Objects.requireNonNull(startingPlayerId, "O jogador inicial é obrigatório.");
+        this.startingPlayerByStage = Map.copyOf(Objects.requireNonNull(startingPlayerByStage, "Os jogadores iniciais por etapa são obrigatórios."));
+        for (BettingStage stage : BettingStage.values()) {
+            UUID starter = this.startingPlayerByStage.get(stage);
+            if (starter == null || !this.playerOrder.contains(starter)) {
+                throw new IllegalArgumentException("Jogador inicial inválido para a etapa " + stage + ".");
+            }
+        }
         this.wallets = Objects.requireNonNull(wallets, "As carteiras da mesa são obrigatórias.");
         this.pot = Objects.requireNonNull(pot, "O pote é obrigatório.");
 
@@ -40,7 +61,7 @@ public final class RoundBettingManager {
                 roundId,
                 BettingStage.PRE_FLOP,
                 this.playerOrder,
-                this.startingPlayerId,
+                this.startingPlayerByStage.get(BettingStage.PRE_FLOP),
                 this.wallets,
                 this.pot
         );
@@ -86,7 +107,7 @@ public final class RoundBettingManager {
                 roundId,
                 nextStage,
                 playerOrder,
-                startingPlayerId,
+                startingPlayerByStage.get(nextStage),
                 wallets,
                 pot,
                 carriedStatuses

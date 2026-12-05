@@ -91,6 +91,32 @@ public final class RoundLifecycle {
         advanceWhileStageComplete();
     }
 
+    /** Registra um Fold originado pelo serviço de apostas, sem decidir a etapa por ações isoladas. */
+    public synchronized void recordBettingFold(UUID playerId) {
+        requireAcceptingActions();
+        requireActivePlayer(playerId);
+        foldedPlayers.add(playerId);
+        playersWhoActed.remove(playerId);
+        if (getActivePlayers().size() <= 1) {
+            decidedByFold = true;
+            transitionTo(new ShowdownState());
+        }
+    }
+
+    /** Avança uma fase somente quando o BettingService informa que o ciclo de apostas terminou. */
+    public synchronized void advanceAfterBettingStage() {
+        requireAcceptingActions();
+        transitionTo(state.next());
+    }
+
+    /** Executa o board restante quando não há mais apostas possíveis (por exemplo, All-in). */
+    public synchronized void runOutBoard() {
+        requireAcceptingActions();
+        while (state.phase() != RoundPhase.SHOWDOWN) {
+            transitionTo(state.next());
+        }
+    }
+
     /**
      * Avança explicitamente para a próxima fase. Só é permitido com a etapa concluída (CA07, CA11).
      */

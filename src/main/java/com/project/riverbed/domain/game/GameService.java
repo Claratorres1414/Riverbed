@@ -42,6 +42,7 @@ public class GameService {
                 .id(gamePlayerId)
                 .game(game)
                 .player(owner)
+                .seatNumber(0)
                 .build();
 
         gamePlayerRepository.save(gamePlayer);
@@ -92,6 +93,7 @@ public class GameService {
                 .id(gamePlayerId)
                 .game(game)
                 .player(player)
+                .seatNumber(gamePlayerRepository.findMaxSeatNumberByGameId(gameId) + 1)
                 .build();
 
         gamePlayerRepository.save(gamePlayer);
@@ -119,6 +121,7 @@ public class GameService {
 
         validateStartGameRequest(game, request);
 
+        game.setDealerSeat(0);
         game.setStatus(GameStatus.EM_ANDAMENTO);
         Game updatedGame = gameRepository.save(game);
 
