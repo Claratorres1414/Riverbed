@@ -1,24 +1,74 @@
 package com.project.riverbed.domain.pot;
 
+import jakarta.persistence.*;
+import lombok.*;
+
 import java.util.*;
 
-/**
- * Pote de uma rodada: acumula contribuições, guarda o histórico e controla o estado (ABERTO, ENCERRADO, DISTRIBUIDO).
- * Operações que movimentam fichas devem ser feitas por meio de PotCommand.
- */
-public final class Pot {
+@Entity
+@Table(name = "pots")
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class Pot {
 
-    public record Contribution(UUID playerId, long amount) {
+    @Embeddable
+    @Getter
+    @NoArgsConstructor(access = AccessLevel.PROTECTED)
+    @EqualsAndHashCode
+    public static class Contribution {
+
+        @Column(name = "player_id", nullable = false)
+        private UUID playerId;
+
+        @Column(nullable = false)
+        private long amount;
+
+        public Contribution(UUID playerId, long amount) {
+            this.playerId = playerId;
+            this.amount = amount;
+        }
+
+        public UUID playerId() {
+            return playerId;
+        }
+
+        public long amount() {
+            return amount;
+        }
     }
 
-    private final UUID roundId;
-    private final List<Contribution> history = new ArrayList<>();
-    private final Set<UUID> folded = new HashSet<>();
+    @Id
+    @Column(name = "round_id", nullable = false)
+    private UUID roundId;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "pot_contributions",
+            joinColumns = @JoinColumn(name = "round_id")
+    )
+    @OrderColumn(name = "position")
+    private List<Contribution> history = new ArrayList<>();
+
+    @ElementCollection
+    @CollectionTable(
+            name = "pot_folded_players",
+            joinColumns = @JoinColumn(name = "round_id")
+    )
+    @Column(name = "player_id", nullable = false)
+    private Set<UUID> folded = new HashSet<>();
+
+    @Column(nullable = false)
     private long total = 0;
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false)
     private PotStatus status = PotStatus.ABERTO;
 
     public Pot(UUID roundId) {
-        this.roundId = Objects.requireNonNull(roundId, "A rodada é obrigatória.");
+        this.roundId = Objects.requireNonNull(
+                roundId,
+                "A rodada é obrigatória."
+        );
     }
 
     Contribution contribute(UUID playerId, long amount) {
@@ -97,4 +147,4 @@ public final class Pot {
     public List<Contribution> getContributions() {
         return List.copyOf(history);
     }
-}
+} //
