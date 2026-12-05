@@ -8,8 +8,8 @@ import com.project.riverbed.domain.game.exceptions.PlayerAlreadyInGameException;
 import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
 import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.player.exception.PlayerNotFoundException;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
@@ -32,7 +32,7 @@ class GameJoinServiceTest {
     @Mock
     private GameRepository gameRepository;
     @Mock
-    private UserRepository userRepository;
+    private PlayerFacade playerFacade;
     @Mock
     private GamePlayerRepository gamePlayerRepository;
     @InjectMocks
@@ -70,7 +70,7 @@ class GameJoinServiceTest {
     @DisplayName("Deve adicionar o jogador quando a mesa está disponível")
     void shouldJoinAvailableGame() {
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
         when(gameRepository.countPlayersByGameId(gameId)).thenReturn(2L);
         when(gameRepository.existsByGameIdAndPlayerId(gameId, playerId)).thenReturn(false);
 
@@ -90,7 +90,7 @@ class GameJoinServiceTest {
     @DisplayName("Deve permitir entrar quando resta exatamente uma vaga")
     void shouldJoinWhenOneSeatIsLeft() {
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
         when(gameRepository.countPlayersByGameId(gameId)).thenReturn(5L);
         when(gameRepository.existsByGameIdAndPlayerId(gameId, playerId)).thenReturn(false);
 
@@ -107,7 +107,7 @@ class GameJoinServiceTest {
         assertThrows(GameNotFoundException.class,
                 () -> gameService.joinGame(gameId, playerId));
 
-        verify(userRepository, never()).findById(any());
+        verify(playerFacade, never()).findPlayerEntityById(any());
         verify(gamePlayerRepository, never()).save(any());
     }
 
@@ -115,7 +115,7 @@ class GameJoinServiceTest {
     @DisplayName("Deve lançar PlayerNotFoundException quando o jogador não existir")
     void shouldRejectWhenPlayerDoesNotExist() {
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.empty());
+        when(playerFacade.findPlayerEntityById(playerId)).thenThrow(new PlayerNotFoundException());
 
         assertThrows(PlayerNotFoundException.class,
                 () -> gameService.joinGame(gameId, playerId));
@@ -128,7 +128,7 @@ class GameJoinServiceTest {
     void shouldRejectWhenGameIsInProgress() {
         game.setStatus(GameStatus.EM_ANDAMENTO);
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
 
         assertThrows(GameAlreadyStartedException.class,
                 () -> gameService.joinGame(gameId, playerId));
@@ -142,7 +142,7 @@ class GameJoinServiceTest {
     void shouldRejectWhenGameIsClosed() {
         game.setStatus(GameStatus.ENCERRADA);
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
 
         assertThrows(GameAlreadyStartedException.class,
                 () -> gameService.joinGame(gameId, playerId));
@@ -155,7 +155,7 @@ class GameJoinServiceTest {
     @DisplayName("Deve lançar GameFullException quando a mesa está cheia")
     void shouldRejectWhenGameIsFull() {
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
         when(gameRepository.countPlayersByGameId(gameId)).thenReturn(6L);
 
         assertThrows(GameFullException.class,
@@ -169,7 +169,7 @@ class GameJoinServiceTest {
     @DisplayName("Deve lançar PlayerAlreadyInGameException quando o jogador já está na mesa")
     void shouldRejectWhenPlayerAlreadyInGame() {
         when(gameRepository.findById(gameId)).thenReturn(Optional.of(game));
-        when(userRepository.findById(playerId)).thenReturn(Optional.of(player));
+        when(playerFacade.findPlayerEntityById(playerId)).thenReturn(player);
         when(gameRepository.countPlayersByGameId(gameId)).thenReturn(2L);
         when(gameRepository.existsByGameIdAndPlayerId(gameId, playerId)).thenReturn(true);
 

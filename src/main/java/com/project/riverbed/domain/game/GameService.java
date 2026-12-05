@@ -8,9 +8,8 @@ import com.project.riverbed.domain.game.exceptions.UnauthorizedGameStartExceptio
 import com.project.riverbed.domain.game.repositorys.GamePlayerRepository;
 import com.project.riverbed.domain.game.repositorys.GameRepository;
 import com.project.riverbed.domain.game.exceptions.*;
-import com.project.riverbed.domain.player.exception.PlayerNotFoundException;
+import com.project.riverbed.domain.player.facade.PlayerFacade;
 import com.project.riverbed.domain.user.User;
-import com.project.riverbed.domain.user.UserRepository;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
@@ -23,12 +22,11 @@ import java.util.UUID;
 public class GameService {
 
     private final GameRepository gameRepository;
-    private final UserRepository userRepository;
+    private final PlayerFacade playerFacade;
     private final GamePlayerRepository gamePlayerRepository;
 
     public JoinGameResponse createGame(CreateGameRequest request) {
-        User owner = userRepository.findById(request.ownerId())
-                .orElseThrow(PlayerNotFoundException::new);
+        User owner = playerFacade.findPlayerEntityById(request.ownerId());
 
         Game game = Game.builder()
                 .creator(owner)
@@ -84,8 +82,7 @@ public class GameService {
     public JoinGameResponse joinGame(UUID gameId, UUID playerId) {
 
         Game game = findGame(gameId);
-        User player = userRepository.findById(playerId)
-                .orElseThrow(PlayerNotFoundException::new);
+        User player = playerFacade.findPlayerEntityById(playerId);
 
         validateJoinGame(game, playerId);
 
@@ -132,9 +129,7 @@ public class GameService {
     }
 
     private void validatePlayerExists(UUID playerId) {
-        if (!userRepository.existsById(playerId)) {
-            throw new PlayerNotFoundException();
-        }
+        playerFacade.validatePlayerExists(playerId);
     }
 
     private void validateStartGameRequest(Game game, StartGameRequest request) {
